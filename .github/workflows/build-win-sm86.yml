@@ -64,7 +64,10 @@ jobs:
       - name: Collect binary
         run: |
           mkdir -p dist
-          cp build/basalt.exe dist/basalt.exe 2>/dev/null || cp build/bin/basalt.exe dist/basalt.exe
+          find build -maxdepth 4 -name 'basalt*.exe' -print
+          exe=$(find build -maxdepth 4 -name 'basalt.exe' | head -n 1)
+          test -n "$exe"
+          cp "$exe" dist/basalt.exe
           ls -lh dist/basalt.exe
 
       - uses: actions/upload-artifact@v4
