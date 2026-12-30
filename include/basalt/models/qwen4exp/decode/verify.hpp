@@ -184,10 +184,10 @@ public:
     /// The sampler's buffers for a list longer than its top_k kernels keep (top_k 0, or above 64), on the stream the
     /// head samples on (the last stage's); false with `err` when the memory cannot be had.
     bool reserve_wide_sampler(std::string& err);
-    /// A list longer than the top_k kernels keep reads every row's logit: a two-stage head (exact only near the top,
-    /// q6k_vhead, or a Q8_0 head's screened window, q80p_vhead) is run again exactly over the window's T columns, the
+    /// A wide list or a logit bias needs every logit: a two-stage head (exact only near the top,
+    /// q6k_vhead, or a Q8_0 head's screened window, q80p_vhead) is run again exactly over the window's columns, the
     /// plain kernel's bits.  Other heads, or a window whose head was exact: nothing.
-    bool exact_head_rows(int T, std::string& err);
+    bool exact_head_rows(std::string& err);
     /// One request's token bias (one float per vocabulary entry, added to the logits before the sampler chain); empty
     /// clears it.  Applies to this verifier's own sampling only: the drafter never sees it.  Call before set_sampling;
     /// copied to the final stage's device only when it changed.

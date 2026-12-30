@@ -385,7 +385,7 @@ bool Verifier::run_end(int32_t* out, std::string& err) {
         SamplerParams sp = sampling_;
         sp.counter = (uint64_t) pos0;
         if (sampled) { sp.top_ids = m_top_; sp.n_top = kTopIds; }
-        if (sampled && sampler_list_len(sp.top_k, (int) n_vocab_) > kSamplerNarrowMax && !exact_head_rows(T, err))
+        if (sampled && sampler_list_len(sp.top_k, (int) n_vocab_) > kSamplerNarrowMax && !exact_head_rows(err))
             return false;
         sample_tokens_probe(head_logits_, T, (int) n_vocab_, hist_d_, hist_len_, sp, m_out_, probe ? m_q_ : nullptr,
                             probe ? T - 1 : 0, probe ? m_qp_ : nullptr, cs_);
