@@ -303,11 +303,25 @@ bool dec_moe_formats_ok(int gu_type, int d_type, int64_t n_embd, int64_t n_ff, i
                !iq_old_kernels() && !native_grouped_v1();
     // A3B's local path uses native_expert_grouped for both VRAM hits and staged blobs.
     // Do not add these to DM_PAIRS: persistent/peer kernels do not instantiate them.
-    if (!peer && n_embd == 2048 && n_ff == 512 &&
-        ((gu_type == 23 && d_type == 12 && kSplit<23> && kSplit<12>) ||
-         (gu_type == 13 && d_type == 13 && kSplit<13>)))
-        return native_expert_supported(gu_type, d_type, n_embd, n_ff, up_type) &&
-               !iq_old_kernels() && !native_grouped_v1() && native_expert_phase() == 0;
+    // Allow all K-quant and i-quant pairs that native_expert_supported covers on single-GPU A3B
+    // (mirrors dunkman/Basalt-Ampere #181 for Q4_K / Q5_K / Q6_K / IQ4_XS / GSQ-RCO packs).
+    if (!peer && n_embd == 2048 && n_ff == 512) {
+        bool gu_ok = false, d_ok = false;
+        switch (gu_type) {
+#define DM_LOCAL_GU(T) case T: gu_ok = kSplit<T>; break;
+            DM_GU_FMTS(DM_LOCAL_GU)
+#undef DM_LOCAL_GU
+            default: break;
+        }
+        switch (d_type) {
+#define DM_LOCAL_D(T) case T: d_ok = kSplit<T>; break;
+            DM_D_FMTS(DM_LOCAL_D)
+#undef DM_LOCAL_D
+            default: break;
+        }
+        if (gu_ok && d_ok && native_expert_supported(gu_type, d_type, n_embd, n_ff, up_type))
+            return !iq_old_kernels() && !native_grouped_v1() && native_expert_phase() == 0;
+    }
     bool gu = false, d = false;
     switch (gu_type) {
 #define DM_OK(T) case T: gu = kSplit<T>; break;
