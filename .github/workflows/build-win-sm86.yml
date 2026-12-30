@@ -64,8 +64,8 @@ jobs:
       - name: Collect binary
         run: |
           mkdir -p dist
-          find build -maxdepth 4 -name 'basalt*.exe' -print
-          exe=$(find build -maxdepth 4 -name 'basalt.exe' | head -n 1)
+          exe=$(find bin build -maxdepth 4 -name 'basalt.exe' 2>/dev/null | head -n 1)
+          echo "Found: $exe"
           test -n "$exe"
           cp "$exe" dist/basalt.exe
           ls -lh dist/basalt.exe
