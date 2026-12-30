@@ -48,6 +48,38 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install ccache without Git Bash unzip (Windows)
+        shell: pwsh
+        run: |
+          if (Get-Command ccache -CommandType Application -ErrorAction SilentlyContinue) { return }
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $version = '4.13.6'
+          $arch = 'x86_64'
+          $sha256 = '3d7cebb05850ad704e197b3f1d3f0f924ab6c9fdfc561578e146184fe9d89380'
+          $package = "ccache-$version-windows-$arch"
+          $zip = Join-Path $env:RUNNER_TEMP "$package.zip"
+          Invoke-WebRequest "https://github.com/ccache/ccache/releases/download/v$version/$package.zip" -OutFile $zip
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $sha256) {
+            throw "SHA-256 mismatch for $package"
+          }
+          Expand-Archive -LiteralPath $zip -DestinationPath $env:RUNNER_TEMP -Force
+          Remove-Item -LiteralPath $zip
+          $bin = Join-Path $env:RUNNER_TEMP $package
+          if (-not (Test-Path -LiteralPath (Join-Path $bin 'ccache.exe') -PathType Leaf)) {
+            throw "ccache.exe is missing from $package"
+          }
+          $bin | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      - name: Setup ccache
+        uses: hendrikmuhs/ccache-action@e91f31892a1d1b8c44424b1a94c0b7f52d337168 # v1.2.26
+        with:
+          install: 'no'
+          key: basalt-next-win-sm86-X64
+          max-size: '3G'
+          evict-old-files: 3d
+          save: true
+
       - name: Configure (sm_86, qwen4exp + gemma4)
         run: >
           cmake -S . -B build -G Ninja
@@ -57,6 +89,9 @@ jobs:
           -DBASALT_PYTHON_ENV=OFF
           -DBASALT_CUDA_RUNPATH=OFF
           -DCMAKE_CUDA_ARCHITECTURES=86
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          -DCMAKE_CUDA_COMPILER_LAUNCHER=ccache
 
       - name: Build basalt
         run: cmake --build build --target basalt -j "$(nproc)"
