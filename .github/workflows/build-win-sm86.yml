@@ -1,0 +1,75 @@
+name: Build Windows sm_86 (qwen4exp + gemma4)
+
+on:
+  push:
+    branches: [beta3-dunkman-181-182]
+  workflow_dispatch:
+
+jobs:
+  build-win-sm86:
+    runs-on: windows-2022
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache CUDA toolkit (Windows)
+        id: cuda-win-cache
+        uses: actions/cache@v4
+        with:
+          path: C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA
+          key: cuda-win-13.0.2-v1
+
+      - name: Install CUDA 13.0.2 toolkit (Windows)
+        if: steps.cuda-win-cache.outputs.cache-hit != 'true'
+        uses: Jimver/cuda-toolkit@v0.2.36
+        with:
+          cuda: "13.0.2"
+          method: network
+          sub-packages: '["nvcc", "cudart", "crt", "nvvm", "cublas_dev", "nvrtc_dev"]'
+          use-github-cache: true
+
+      - name: Configure cached CUDA environment
+        if: steps.cuda-win-cache.outputs.cache-hit == 'true'
+        run: |
+          cuda_dir="C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.0"
+          echo "CUDA_PATH=${cuda_dir}" >> "$GITHUB_ENV"
+          echo "CUDA_PATH_V13_0=${cuda_dir}" >> "$GITHUB_ENV"
+          echo "${cuda_dir}\\bin" >> "$GITHUB_PATH"
+
+      - name: MSVC environment
+        uses: ilammy/msvc-dev-cmd@v1.13.0
+        with:
+          arch: x64
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Configure (sm_86, qwen4exp + gemma4)
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DBUILD_TESTING=OFF
+          -DBASALT_MODELS="qwen4exp;gemma4"
+          -DBASALT_PYTHON_ENV=OFF
+          -DBASALT_CUDA_RUNPATH=OFF
+          -DCMAKE_CUDA_ARCHITECTURES=86
+
+      - name: Build basalt
+        run: cmake --build build --target basalt -j "$(nproc)"
+
+      - name: Collect binary
+        run: |
+          mkdir -p dist
+          cp build/basalt.exe dist/basalt.exe 2>/dev/null || cp build/bin/basalt.exe dist/basalt.exe
+          ls -lh dist/basalt.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: basalt-next-beta3-patched-win-sm86
+          path: dist/basalt.exe
+          if-no-files-found: error
+          retention-days: 7
