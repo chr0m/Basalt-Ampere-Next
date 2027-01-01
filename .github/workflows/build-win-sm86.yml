@@ -20,7 +20,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA
-          key: cuda-win-13.0.2-v2-cublas-runtime
+          key: cuda-win-13.0.2-v3-cublas-docs
 
       - name: Install CUDA 13.0.2 toolkit (Windows)
         if: steps.cuda-win-cache.outputs.cache-hit != 'true'
@@ -28,7 +28,7 @@ jobs:
         with:
           cuda: "13.0.2"
           method: network
-          sub-packages: '["nvcc", "cudart", "crt", "nvvm", "cublas", "cublas_dev", "nvrtc_dev"]'
+          sub-packages: '["nvcc", "cudart", "crt", "nvvm", "cublas", "cublas_dev", "nvrtc_dev", "documentation"]'
           use-github-cache: true
 
       - name: Configure cached CUDA environment
@@ -115,6 +115,7 @@ jobs:
         id: package
         run: |
           ls "$CUDA_PATH/bin" "$CUDA_PATH/bin/x64" 2>/dev/null | grep -i -E 'cudart64|cublas' || true
+          ls "$CUDA_PATH"
           python tools/package_local.py --build build --output dist-pkg
 
       - uses: actions/upload-artifact@v4
