@@ -93,21 +93,38 @@ jobs:
           -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           -DCMAKE_CUDA_COMPILER_LAUNCHER=ccache
 
-      - name: Build basalt
-        run: cmake --build build --target basalt -j "$(nproc)"
+      - name: Build basalt + basalt-vision
+        run: cmake --build build --target basalt basalt-vision -j "$(nproc)"
 
-      - name: Collect binary
+      - name: Collect binaries
         run: |
           mkdir -p dist
-          exe=$(find bin build -maxdepth 4 -name 'basalt.exe' 2>/dev/null | head -n 1)
-          echo "Found: $exe"
-          test -n "$exe"
-          cp "$exe" dist/basalt.exe
-          ls -lh dist/basalt.exe
+          cp bin/basalt.exe bin/basalt-vision.exe dist/
+          ls -lh dist/
 
       - uses: actions/upload-artifact@v4
         with:
           name: basalt-next-${{ github.ref_name }}-win-sm86
-          path: dist/basalt.exe
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+
+      # Full portable bundle from this checkout (tools/package_local.py): our exes, serve/ + launch.py,
+      # CUDA DLLs from the runner's toolkit, hash-pinned wheels from PyPI into deps/.
+      - name: Package portable bundle
+        id: package
+        continue-on-error: true
+        run: python tools/package_local.py --build build --output dist-pkg
+
+      - uses: actions/upload-artifact@v4
+        if: steps.package.outcome == 'success'
+        with:
+          name: basalt-next-${{ github.ref_name }}-win-sm86-portable
+          path: dist-pkg/
           if-no-files-found: error
           retention-days: 7
