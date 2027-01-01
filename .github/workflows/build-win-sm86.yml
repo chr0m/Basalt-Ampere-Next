@@ -2,7 +2,7 @@ name: Build Windows sm_86 (qwen4exp + gemma4)
 
 on:
   push:
-    branches: [beta3-dunkman-181-182]
+    branches: [beta3-dunkman-181-182, beta5-dunkman-176-181]
   workflow_dispatch:
 
 jobs:
@@ -107,7 +107,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: basalt-next-beta3-patched-win-sm86
+          name: basalt-next-${{ github.ref_name }}-win-sm86
           path: dist/basalt.exe
           if-no-files-found: error
           retention-days: 7
