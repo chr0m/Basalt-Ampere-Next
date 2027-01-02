@@ -1,4 +1,4 @@
-name: Build Windows sm_86 (qwen4exp + gemma4)
+name: Build Windows sm_86 (qwen4exp + museglimmer)
 
 on:
   push:
@@ -80,12 +80,12 @@ jobs:
           evict-old-files: 3d
           save: true
 
-      - name: Configure (sm_86, qwen4exp + gemma4)
+      - name: Configure (sm_86, qwen4exp + museglimmer)
         run: >
           cmake -S . -B build -G Ninja
           -DCMAKE_BUILD_TYPE=Release
           -DBUILD_TESTING=OFF
-          -DBASALT_MODELS="qwen4exp;gemma4"
+          -DBASALT_MODELS="qwen4exp;museglimmer"
           -DBASALT_PYTHON_ENV=OFF
           -DBASALT_CUDA_RUNPATH=OFF
           -DCMAKE_CUDA_ARCHITECTURES=86
