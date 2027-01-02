@@ -2,7 +2,7 @@ name: Build Windows sm_86 (qwen4exp + gemma4)
 
 on:
   push:
-    branches: [beta3-dunkman-181-182, beta5-dunkman-176-181]
+    branches: [beta3-dunkman-181-182, beta5-dunkman-176-181, beta6-dunkman-176-181]
   workflow_dispatch:
 
 jobs:
